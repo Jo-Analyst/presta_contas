@@ -168,7 +168,7 @@ class RelatorioPdfService {
               ),
               pw.SizedBox(height: 2),
               pw.Text(
-                'Emissão: ${DateUtilsBr.toBrDateTime(dados.geradoEm)}',
+                'Emissão: ${DateUtilsBr.toBrDateTimeComSegundos(dados.geradoEm)}',
                 style: const pw.TextStyle(fontSize: 7.5, color: _corTextoMuted),
               ),
             ],

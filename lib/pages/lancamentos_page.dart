@@ -261,7 +261,7 @@ class _LancamentosPageState extends State<LancamentosPage> {
                               child: TextField(
                                 controller: _buscaCtrl,
                                 decoration: const InputDecoration(
-                                  labelText: 'Buscar descrição, favorecido, doc. ou categoria',
+                                  labelText: 'Buscar descrição, favorecido, doc., categoria, setor ou fonte',
                                   prefixIcon: Icon(Icons.search_rounded),
                                 ),
                                 onSubmitted: (v) {
@@ -271,12 +271,13 @@ class _LancamentosPageState extends State<LancamentosPage> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            FilledButton.tonal(
+                            FilledButton.icon(
                               onPressed: () {
                                 _ctrl.busca.value = _buscaCtrl.text;
                                 _ctrl.carregar();
                               },
-                              child: const Text('Filtrar'),
+                              label: const Text('Filtrar'),
+                              icon: const Icon(Icons.filter_list_rounded),
                             ),
                             const SizedBox(width: 8),
                             TextButton(

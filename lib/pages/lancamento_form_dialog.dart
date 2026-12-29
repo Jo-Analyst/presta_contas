@@ -46,6 +46,8 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
   List<Comprovante> _comprovantes = [];
   bool _salvando = false;
   String? _erroLocal;
+  int? _saldoFonteCentavos;
+  bool _saldoFonteCarregando = false;
 
   @override
   void initState() {
@@ -86,7 +88,62 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
     if (_lancamentoIdAtual != null) {
       _carregarComprovantes();
     }
+
+    _valorCtrl.addListener(_aoMudarValor);
+    _atualizarSaldoFonte();
   }
+
+  void _aoMudarValor() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _atualizarSaldoFonte() async {
+    final fonteId = _fonteId;
+    final setorId = _setorId;
+    if (fonteId == null || setorId == null) {
+      if (mounted) {
+        setState(() {
+          _saldoFonteCentavos = null;
+          _saldoFonteCarregando = false;
+        });
+      }
+      return;
+    }
+    if (mounted) setState(() => _saldoFonteCarregando = true);
+    int? saldo;
+    try {
+      saldo = await _lancCtrl.saldoDisponivelFonte(
+        fonteId,
+        setorId: setorId,
+        ignorarLancamentoId: _lancamentoIdAtual,
+      );
+    } catch (_) {
+      saldo = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _saldoFonteCentavos = saldo;
+      _saldoFonteCarregando = false;
+    });
+  }
+
+  /// Erro de saldo para SAÍDA: fonte sem saldo ou valor acima do disponível.
+  String? get _erroSaldo {
+    if (_tipo != TipoMovimento.saida) return null;
+    final saldo = _saldoFonteCentavos;
+    if (saldo == null) return null;
+    if (saldo <= 0) {
+      return 'Esta fonte não possui saldo disponível para saídas.';
+    }
+    final valor = CurrencyUtilsBr.parseCentavos(_valorCtrl.text) ?? 0;
+    if (valor > saldo) {
+      return 'Saldo insuficiente. Disponível: '
+          '${CurrencyUtilsBr.formatCentavos(saldo)}.';
+    }
+    return null;
+  }
+
+  bool get _bloqueadoPorSaldo => _erroSaldo != null;
 
   void _aoFocarValor() {
     if (!_valorFocus.hasFocus) return;
@@ -196,6 +253,67 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
     await _carregarComprovantes();
   }
 
+  Widget _buildSaldoFonte(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final erroSaldo = _erroSaldo;
+
+    if (_saldoFonteCarregando) {
+      return Row(
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'Calculando saldo da fonte...',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      );
+    }
+
+    final saldo = _saldoFonteCentavos;
+    if (saldo == null) return const SizedBox.shrink();
+
+    final temErro = erroSaldo != null;
+    final corFundo = temErro ? scheme.errorContainer : scheme.primaryContainer;
+    final corTexto = temErro ? scheme.onErrorContainer : scheme.onPrimaryContainer;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: corFundo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Saldo disponível (setor + fonte): '
+            '${CurrencyUtilsBr.formatCentavos(saldo)}',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: corTexto,
+                  fontWeight: FontWeight.w700,
+                ),
+          ),
+          if (temErro) ...[
+            const SizedBox(height: 4),
+            Text(
+              erroSaldo,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final setores = _setoresCtrl.setores.value;
@@ -266,7 +384,10 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _setorId = v),
+                  onChanged: (v) {
+                    setState(() => _setorId = v);
+                    _atualizarSaldoFonte();
+                  },
                   validator: (v) => v == null ? 'Selecione um setor.' : null,
                 ),
                 const SizedBox(height: 12),
@@ -289,9 +410,16 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
                         ),
                       )
                       .toList(),
-                  onChanged: (v) => setState(() => _fonteId = v),
+                  onChanged: (v) {
+                    setState(() => _fonteId = v);
+                    _atualizarSaldoFonte();
+                  },
                   validator: (v) => v == null ? 'Selecione uma fonte.' : null,
                 ),
+                if (_tipo == TipoMovimento.saida) ...[
+                  const SizedBox(height: 8),
+                  _buildSaldoFonte(context),
+                ],
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -434,7 +562,9 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
           child: const Text('Cancelar'),
         ),
         FilledButton.icon(
-          onPressed: _salvando ? null : () => _salvar(fecharAposSalvar: true),
+          onPressed: (_salvando || _bloqueadoPorSaldo)
+              ? null
+              : () => _salvar(fecharAposSalvar: true),
           icon: _salvando
               ? const SizedBox(
                   width: 16,

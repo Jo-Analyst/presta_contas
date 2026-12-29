@@ -12,6 +12,8 @@ class DateUtilsBr {
   static final DateFormat _fileFormat = DateFormat('dd-MM-yyyy');
   static final DateFormat _brDateTimeFormat =
       DateFormat('dd/MM/yyyy HH:mm', 'pt_BR');
+  static final DateFormat _brDateTimeSegundosFormat =
+      DateFormat('dd/MM/yyyy HH:mm:ss', 'pt_BR');
   static final DateFormat _fileDateTimeFormat = DateFormat('dd-MM-yyyy_HHmm');
   static final DateFormat _mesAnoFormat = DateFormat('MMMM/yyyy', 'pt_BR');
 
@@ -34,6 +36,10 @@ class DateUtilsBr {
   /// Converte [DateTime] para `dd/MM/yyyy HH:mm`.
   static String toBrDateTime(DateTime dateTime) =>
       _brDateTimeFormat.format(dateTime);
+
+  /// Converte [DateTime] para `dd/MM/yyyy HH:mm:ss` (com segundos).
+  static String toBrDateTimeComSegundos(DateTime dateTime) =>
+      _brDateTimeSegundosFormat.format(dateTime);
 
   /// Converte [DateTime] para `dd-MM-yyyy_HHmm` (arquivos de backup/exportação).
   static String toFileDateTime(DateTime dateTime) =>

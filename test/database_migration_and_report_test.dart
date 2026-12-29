@@ -127,6 +127,89 @@ void main() {
     );
   });
 
+  test('saída exige saldo no par setor+fonte', () async {
+    // O setUp já grava uma entrada de R$ 1.000,00 em PAIF/FNAS-PBF
+    // (2026-11-15). SCFV/FNAS-PBF não possui saldo próprio.
+
+    // Saída no SCFV com a mesma fonte deve ser bloqueada (saldo zero).
+    await expectLater(
+      lancRepo.salvar(
+        Lancamento(
+          setorId: setorScfvId,
+          fonteId: fonteFnasId,
+          dataMovimentoIso: '2026-12-01',
+          tipo: TipoMovimento.saida,
+          valorCentavos: 1000,
+          descricao: 'Saída SCFV sem saldo próprio',
+        ),
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+
+    // Saída no PAIF acima do saldo (R$ 1.000,00) deve ser bloqueada.
+    await expectLater(
+      lancRepo.salvar(
+        Lancamento(
+          setorId: setorPaifId,
+          fonteId: fonteFnasId,
+          dataMovimentoIso: '2026-12-01',
+          tipo: TipoMovimento.saida,
+          valorCentavos: 150000,
+          descricao: 'Saída PAIF acima do saldo',
+        ),
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+
+    // Saída válida no PAIF (R$ 400,00) é aceita.
+    final id = await lancRepo.salvar(
+      Lancamento(
+        setorId: setorPaifId,
+        fonteId: fonteFnasId,
+        dataMovimentoIso: '2026-12-02',
+        tipo: TipoMovimento.saida,
+        valorCentavos: 40000,
+        descricao: 'Saída PAIF dentro do saldo',
+      ),
+    );
+    expect(id, isNotNull);
+
+    // Saldo restante do par PAIF/FNAS é R$ 600,00: R$ 700,00 deve falhar.
+    await expectLater(
+      lancRepo.salvar(
+        Lancamento(
+          setorId: setorPaifId,
+          fonteId: fonteFnasId,
+          dataMovimentoIso: '2026-12-03',
+          tipo: TipoMovimento.saida,
+          valorCentavos: 70000,
+          descricao: 'Saída PAIF estourando saldo restante',
+        ),
+      ),
+      throwsA(isA<ValidationException>()),
+    );
+
+    // Edição: reduzir a saída para R$ 100,00 deve ser permitida
+    // (o próprio lançamento é ignorado no cálculo do saldo).
+    final lancamentoEditado = Lancamento(
+      id: id,
+      setorId: setorPaifId,
+      fonteId: fonteFnasId,
+      dataMovimentoIso: '2026-12-02',
+      tipo: TipoMovimento.saida,
+      valorCentavos: 10000,
+      descricao: 'Saída PAIF dentro do saldo',
+    );
+    await lancRepo.salvar(lancamentoEditado);
+
+    // Confirmar saldo restante: 100000 - 10000 = 90000.
+    final saldo = await lancRepo.calcularSaldoFonte(
+      fonteFnasId,
+      setorId: setorPaifId,
+    );
+    expect(saldo, 90000);
+  });
+
   test('calcula saldo anterior, subtotais por setor e bloqueia relatório vazio',
       () async {
     await lancRepo.salvar(

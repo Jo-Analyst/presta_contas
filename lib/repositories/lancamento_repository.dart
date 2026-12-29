@@ -65,13 +65,16 @@ class LancamentoRepository {
     if (busca != null && busca.trim().isNotEmpty) {
       final like = '%${busca.trim()}%';
       whereClauses.add(
-        '(l.descricao LIKE ? OR l.favorecido LIKE ? OR l.numero_documento LIKE ? OR l.categoria LIKE ?)',
+        '(l.descricao LIKE ? OR l.favorecido LIKE ? OR l.numero_documento LIKE ? '
+        'OR l.categoria LIKE ? OR s.nome LIKE ? OR s.sigla LIKE ? '
+        'OR f.nome LIKE ? OR f.codigo LIKE ?)',
       );
-      args.addAll([like, like, like, like]);
+      args.addAll([like, like, like, like, like, like, like, like]);
     }
 
-    final whereSql =
-        whereClauses.isEmpty ? '' : 'WHERE ${whereClauses.join(' AND ')}';
+    final whereSql = whereClauses.isEmpty
+        ? ''
+        : 'WHERE ${whereClauses.join(' AND ')}';
 
     final rows = await db.rawQuery('''
       SELECT
@@ -95,6 +98,27 @@ class LancamentoRepository {
     _validarLancamento(lancamento);
 
     final db = await _dbHelper.database;
+
+    // Saída exige saldo suficiente na fonte de recurso.
+    if (lancamento.tipo == TipoMovimento.saida) {
+      final saldo = await calcularSaldoFonte(
+        lancamento.fonteId,
+        setorId: lancamento.setorId,
+        ignorarLancamentoId: lancamento.id,
+      );
+      if (saldo <= 0) {
+        throw const ValidationException(
+          'A fonte de recurso selecionada não possui saldo disponível para saídas.',
+        );
+      }
+      if (lancamento.valorCentavos > saldo) {
+        throw ValidationException(
+          'Saldo insuficiente na fonte de recurso. '
+          'Disponível: ${CurrencyUtilsBr.formatCentavos(saldo)}.',
+        );
+      }
+    }
+
     if (lancamento.id == null) {
       final id = await db.insert('lancamentos', lancamento.toMap());
       await _auditoriaRepository.registrar(
@@ -128,11 +152,7 @@ class LancamentoRepository {
   Future<void> excluir(Lancamento lancamento) async {
     if (lancamento.id == null) return;
     final db = await _dbHelper.database;
-    await db.delete(
-      'lancamentos',
-      where: 'id = ?',
-      whereArgs: [lancamento.id],
-    );
+    await db.delete('lancamentos', where: 'id = ?', whereArgs: [lancamento.id]);
     await _auditoriaRepository.registrar(
       tabela: 'lancamentos',
       registroId: lancamento.id,
@@ -141,6 +161,38 @@ class LancamentoRepository {
           'Excluído ${lancamento.tipo.label} de ${CurrencyUtilsBr.formatCentavos(lancamento.valorCentavos)} '
           'em ${lancamento.dataMovimentoBr} (${lancamento.descricao})',
     );
+  }
+
+  /// Saldo acumulado de uma fonte de recurso em centavos
+  /// (`entradas - saidas`), opcionalmente restrito a um setor
+  /// (`setor_id + fonte_id`) e excluindo um lançamento
+  /// (útil na edição para ignorar o próprio registro).
+  Future<int> calcularSaldoFonte(
+    int fonteId, {
+    int? setorId,
+    int? ignorarLancamentoId,
+  }) async {
+    final db = await _dbHelper.database;
+    final clauses = <String>['fonte_id = ?'];
+    final args = <Object?>[fonteId];
+
+    if (setorId != null) {
+      clauses.add('setor_id = ?');
+      args.add(setorId);
+    }
+    if (ignorarLancamentoId != null) {
+      clauses.add('id != ?');
+      args.add(ignorarLancamentoId);
+    }
+
+    final rows = await db.rawQuery('''
+      SELECT
+        COALESCE(SUM(CASE WHEN tipo = 'entrada' THEN valor_centavos ELSE -valor_centavos END), 0) AS saldo
+      FROM lancamentos
+      WHERE ${clauses.join(' AND ')}
+    ''', args);
+
+    return (rows.first['saldo'] as num?)?.toInt() ?? 0;
   }
 
   /// Calcula saldo anterior (`data_movimento < dataInicioIso`) em centavos.
@@ -256,8 +308,9 @@ class LancamentoRepository {
 
     final grupos = <GrupoSetorRelatorio>[];
     for (final setor in setoresParaAgrupar) {
-      final itensDoSetor =
-          lancamentos.where((l) => l.setorId == setor.id).toList();
+      final itensDoSetor = lancamentos
+          .where((l) => l.setorId == setor.id)
+          .toList();
       if (itensDoSetor.isEmpty) continue;
 
       final resumoSetor = await calcularResumoPeriodo(
@@ -334,9 +387,7 @@ class LancamentoRepository {
       );
     }
     if (lancamento.fonteId <= 0) {
-      throw const ValidationException(
-        'Selecione uma fonte de recurso válida.',
-      );
+      throw const ValidationException('Selecione uma fonte de recurso válida.');
     }
     if (lancamento.valorCentavos <= 0) {
       throw const ValidationException(
@@ -352,4 +403,3 @@ class LancamentoRepository {
     DateUtilsBr.parseIso(lancamento.dataMovimentoIso);
   }
 }
-

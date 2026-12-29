@@ -99,6 +99,20 @@ class LancamentosController {
     await aplicarPeriodoMesAtual();
   }
 
+  /// Saldo acumulado (centavos) de uma fonte de recurso, opcionalmente
+  /// restrito a um setor (`setor_id + fonte_id`), ignorando opcionalmente
+  /// um lançamento (edição). Lança exceção em erro de banco.
+  Future<int> saldoDisponivelFonte(
+    int fonteId, {
+    int? setorId,
+    int? ignorarLancamentoId,
+  }) =>
+      _repository.calcularSaldoFonte(
+        fonteId,
+        setorId: setorId,
+        ignorarLancamentoId: ignorarLancamentoId,
+      );
+
   Future<int?> salvar(Lancamento lancamento) async {
     erro.value = null;
     try {
