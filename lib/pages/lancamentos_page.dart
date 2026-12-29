@@ -109,7 +109,7 @@ class _LancamentosPageState extends State<LancamentosPage> {
             controller: _scrollCtrl,
             child: ListView(
               controller: _scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+              padding: const EdgeInsets.fromLTRB(16, 16, 25, 88),
               children: [
                 Card(
                   child: Padding(
@@ -264,28 +264,29 @@ class _LancamentosPageState extends State<LancamentosPage> {
                                   labelText: 'Buscar descrição, favorecido, doc., categoria, setor ou fonte',
                                   prefixIcon: Icon(Icons.search_rounded),
                                 ),
-                                onSubmitted: (v) {
+                                onChanged: (v) {
                                   _ctrl.busca.value = v;
                                   _ctrl.carregar();
                                 },
                               ),
                             ),
+                            // const SizedBox(width: 8),
+                            // FilledButton.icon(
+                            //   onPressed: () {
+                            //     _ctrl.busca.value = _buscaCtrl.text;
+                            //     _ctrl.carregar();
+                            //   },
+                            //   label: const Text('Filtrar'),
+                            //   icon: const Icon(Icons.filter_list_rounded),
+                            // ),
                             const SizedBox(width: 8),
                             FilledButton.icon(
-                              onPressed: () {
-                                _ctrl.busca.value = _buscaCtrl.text;
-                                _ctrl.carregar();
-                              },
-                              label: const Text('Filtrar'),
-                              icon: const Icon(Icons.filter_list_rounded),
-                            ),
-                            const SizedBox(width: 8),
-                            TextButton(
                               onPressed: () {
                                 _buscaCtrl.clear();
                                 _ctrl.limparFiltros();
                               },
-                              child: const Text('Limpar'),
+                              label: const Text('Limpar'),
+                              icon: const Icon(Icons.clear_rounded),
                             ),
                           ],
                         ),

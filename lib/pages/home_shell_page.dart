@@ -129,13 +129,12 @@ class _HomeShellPageState extends State<HomeShellPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Promoção Social',
-                          style:
-                              Theme.of(context).textTheme.labelMedium?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color:
-                                        Theme.of(context).colorScheme.primary,
-                                  ),
+                          'PrestaContas',
+                          style: Theme.of(context).textTheme.labelMedium
+                              ?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
                         ),
                       ],
                     ),
@@ -178,8 +177,8 @@ class _HomeShellPageState extends State<HomeShellPage> {
                 Text(
                   _config.unidadeNome,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -246,24 +245,18 @@ class _DesktopTopBar extends StatelessWidget {
         children: [
           Text(
             titulo,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(width: 12),
-          Container(
-            width: 1,
-            height: 22,
-            color: scheme.outlineVariant,
-          ),
+          Container(width: 1, height: 22, color: scheme.outlineVariant),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               unidade,
               overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
           FilledButton.tonalIcon(
@@ -276,4 +269,3 @@ class _DesktopTopBar extends StatelessWidget {
     );
   }
 }
-

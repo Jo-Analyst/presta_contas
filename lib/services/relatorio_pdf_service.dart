@@ -639,12 +639,7 @@ class RelatorioPdfService {
     // );
 
     if (dados.filtro.isConsolidado) {
-      blocos.add(
-        _linhaAssinatura(
-          nome: 'Conferência / Controle Interno',
-          cargo: 'Responsável pela Análise Contábil',
-        ),
-      );
+      blocos.add(_linhaAssinatura(nome: 'Gestor(Coordenador)', cargo: ''));
     }
 
     return pw.Column(

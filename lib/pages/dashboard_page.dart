@@ -34,6 +34,16 @@ class DashboardPage extends StatelessWidget {
       final fim = ctrl.filtroFim.value;
       final erro = ctrl.erro.value;
 
+      final agora = DateTime.now();
+      final inicioMes = DateUtilsBr.startOfMonth(agora.year, agora.month);
+      final fimMes = DateUtilsBr.endOfMonth(agora.year, agora.month);
+      final isMesAtual = DateUtilsBr.toIso(inicio) == DateUtilsBr.toIso(inicioMes) &&
+          DateUtilsBr.toIso(fim) == DateUtilsBr.toIso(fimMes);
+      final inicioAno = DateUtilsBr.startOfYear(agora.year);
+      final fimAno = DateUtilsBr.endOfYear(agora.year);
+      final isAnoAtual = DateUtilsBr.toIso(inicio) == DateUtilsBr.toIso(inicioAno) &&
+          DateUtilsBr.toIso(fim) == DateUtilsBr.toIso(fimAno);
+
       return AdaptiveScrollbar(
         controller: scrollCtrl,
         child: ListView(
@@ -68,11 +78,37 @@ class DashboardPage extends StatelessWidget {
                   spacing: 8,
                   children: [
                     OutlinedButton.icon(
+                      style: isMesAtual
+                          ? OutlinedButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            )
+                          : null,
                       onPressed: ctrl.aplicarPeriodoMesAtual,
                       icon: const Icon(Icons.calendar_view_month, size: 18),
                       label: const Text('Mês atual'),
                     ),
                     OutlinedButton.icon(
+                      style: isAnoAtual
+                          ? OutlinedButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .primaryContainer,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                            )
+                          : null,
                       onPressed: ctrl.aplicarPeriodoAnoAtual,
                       icon: const Icon(Icons.calendar_today, size: 18),
                       label: const Text('Ano atual'),

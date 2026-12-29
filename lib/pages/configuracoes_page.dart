@@ -270,6 +270,54 @@ class ConfiguracoesPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
+                        'Sobre',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Icon(
+                          Icons.account_balance_rounded,
+                          size: 44,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Center(
+                        child: Text(
+                          'PrestaContas',
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      Center(
+                        child: Text(
+                          'Prestação de Contas por Setor',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _infoLinha('Versão', '0.1.0'),
+                      _infoLinha(
+                        'Descrição',
+                        'Aplicativo de prestação de contas por setor para a '
+                            'Promoção Social: lançamentos financeiros por setor e fonte '
+                            'de recurso, comprovantes, relatórios em PDF e '
+                            'backup local.',
+                      ),
+                      _infoLinha('Desenvolvedor', 'Joelmir Rogério Carvalho'),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                         'Trilha de Auditoria Recente (${logs.length})',
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(fontWeight: FontWeight.w700),
