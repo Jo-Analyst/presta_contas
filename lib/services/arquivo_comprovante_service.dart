@@ -15,21 +15,26 @@ class ArquivoComprovanteService {
   static const List<String> extensoesPermitidas = [...extensoesImagem, 'pdf'];
   static const int tamanhoMaximoBytes = 15 * 1024 * 1024; // 15 MB
 
-  Future<File?> selecionarArquivoComprovante() async {
+  /// Abre o seletor nativo permitindo múltiplos arquivos
+  /// (imagens ou PDF). Retorna lista vazia se o usuário cancelar.
+  Future<List<File>> selecionarArquivosComprovante() async {
     try {
-      final picked = await FilePicker.pickFile(
+      final picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: extensoesPermitidas,
-        dialogTitle: 'Selecionar comprovante (imagem ou PDF)',
+        dialogTitle: 'Selecionar comprovantes (imagens ou PDF)',
       );
-      if (picked == null) return null;
-      final path = picked.path;
-      if (path == null || path.isEmpty) {
-        throw const FileOperationException(
-          'Não foi possível acessar o caminho do arquivo selecionado.',
-        );
+      final arquivos = <File>[];
+      for (final item in picked) {
+        final path = item.path;
+        if (path == null || path.isEmpty) {
+          throw const FileOperationException(
+            'Não foi possível acessar o caminho de um dos arquivos selecionados.',
+          );
+        }
+        arquivos.add(File(path));
       }
-      return File(path);
+      return arquivos;
     } on AppException {
       rethrow;
     } catch (e) {

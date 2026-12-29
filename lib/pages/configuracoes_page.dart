@@ -247,10 +247,10 @@ class ConfiguracoesPage extends StatelessWidget {
                       _infoLinha('Município/UF', config.municipioUf),
                       _infoLinha('CNPJ', config.cnpjOrgao),
                       _infoLinha(
-                        'Motor SQLite',
+                        'Dispositivo',
                         PlatformUtils.isWindowsDesktop
-                            ? 'sqflite_common_ffi (Windows Desktop)'
-                            : 'sqflite nativo (Android)',
+                            ? 'Windows Desktop'
+                            : 'Android',
                       ),
                       // _infoLinha(
                       //   'Arquivo .env',

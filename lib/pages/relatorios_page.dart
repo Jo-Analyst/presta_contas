@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:printing/printing.dart';
 import 'package:signals_flutter/signals_flutter.dart';
@@ -15,6 +18,45 @@ import '../widgets/resumo_saldo_card.dart';
 
 class RelatoriosPage extends StatelessWidget {
   const RelatoriosPage({super.key});
+
+  /// Compartilha o PDF pela folha de compartilhamento do sistema
+  /// (outros dispositivos, apps e nuvem). Se não for concluído,
+  /// abre diálogo para salvar em qualquer pasta — incluindo
+  /// unidades de rede (`\\SERVIDOR\pasta`) e drives mapeados.
+  Future<void> _compartilharOuSalvarPdf(
+    BuildContext context,
+    Uint8List bytes,
+    String filename,
+  ) async {
+    var compartilhado = false;
+    try {
+      compartilhado = await Printing.sharePdf(
+        bytes: bytes,
+        filename: filename,
+        subject: 'Prestação de Contas - $filename',
+        body: 'Segue o relatório de prestação de contas em anexo.',
+      );
+    } catch (_) {
+      compartilhado = false;
+    }
+    if (compartilhado || !context.mounted) return;
+
+    try {
+      final salvo = await FilePicker.saveFile(
+        fileName: filename,
+        bytes: bytes,
+        mimeType: 'application/pdf',
+        dialogTitle: 'Salvar PDF em dispositivo, rede ou nuvem',
+      );
+      if (salvo != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('PDF salvo com sucesso.')),
+        );
+      }
+    } catch (_) {
+      // Usuário cancelou ou falha de escrita: nada a fazer.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -322,15 +364,25 @@ class RelatoriosPage extends StatelessWidget {
                                   size: 18),
                           label: const Text('Gerar Relatório PDF'),
                         ),
-                        if (pdfBytes != null && nomeArquivo != null)
+                        if (pdfBytes != null && nomeArquivo != null) ...[
                           FilledButton.tonalIcon(
-                            onPressed: () => Printing.sharePdf(
-                              bytes: pdfBytes,
-                              filename: nomeArquivo,
+                            onPressed: () => Printing.layoutPdf(
+                              name: nomeArquivo,
+                              onLayout: (_) async => pdfBytes,
+                            ),
+                            icon: const Icon(Icons.print_rounded, size: 18),
+                            label: const Text('Imprimir'),
+                          ),
+                          FilledButton.tonalIcon(
+                            onPressed: () => _compartilharOuSalvarPdf(
+                              context,
+                              pdfBytes,
+                              nomeArquivo,
                             ),
                             icon: const Icon(Icons.share_rounded, size: 18),
                             label: const Text('Compartilhar / Salvar'),
                           ),
+                        ],
                       ],
                     ),
                   ],
@@ -386,6 +438,7 @@ class RelatoriosPage extends StatelessWidget {
                   child: PdfPreview(
                     build: (_) async => pdfBytes,
                     pdfFileName: nomeArquivo,
+                    useActions: false,
                     canChangeOrientation: false,
                     canChangePageFormat: false,
                     canDebug: false,

@@ -148,30 +148,38 @@ class LancamentosController {
   Future<List<Comprovante>> listarComprovantes(int lancamentoId) =>
       _comprovanteRepository.listarPorLancamento(lancamentoId);
 
-  Future<Comprovante?> anexarComprovante(int lancamentoId) async {
+  /// Anexa múltiplos comprovantes de uma vez. Retorna quantos foram
+  /// gravados; arquivos inválidos são ignorados individualmente e o
+  /// primeiro erro fica registrado em [erro] se nada for anexado.
+  Future<int> anexarComprovantes(int lancamentoId) async {
     erro.value = null;
     try {
-      final arquivo = await _arquivoService.selecionarArquivoComprovante();
-      if (arquivo == null) return null;
+      final arquivos = await _arquivoService.selecionarArquivosComprovante();
+      if (arquivos.isEmpty) return 0;
 
-      final comprovante = await _arquivoService.importarParaLancamento(
-        lancamentoId: lancamentoId,
-        arquivoOrigem: arquivo,
-      );
-      final id = await _comprovanteRepository.inserir(comprovante);
+      var anexados = 0;
+      String? ultimoErro;
+      for (final arquivo in arquivos) {
+        try {
+          final comprovante = await _arquivoService.importarParaLancamento(
+            lancamentoId: lancamentoId,
+            arquivoOrigem: arquivo,
+          );
+          await _comprovanteRepository.inserir(comprovante);
+          anexados++;
+        } catch (e) {
+          ultimoErro = e.toString();
+        }
+      }
+
       await carregar();
-      return Comprovante(
-        id: id,
-        lancamentoId: comprovante.lancamentoId,
-        nomeOriginal: comprovante.nomeOriginal,
-        caminhoArquivo: comprovante.caminhoArquivo,
-        tipoArquivo: comprovante.tipoArquivo,
-        sha256: comprovante.sha256,
-        tamanhoBytes: comprovante.tamanhoBytes,
-      );
+      if (anexados == 0 && ultimoErro != null) {
+        erro.value = ultimoErro;
+      }
+      return anexados;
     } catch (e) {
       erro.value = e.toString();
-      return null;
+      return 0;
     }
   }
 

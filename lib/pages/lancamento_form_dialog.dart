@@ -234,13 +234,24 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
       if (_lancamentoIdAtual == null) return;
     }
 
-    final criado = await _lancCtrl.anexarComprovante(_lancamentoIdAtual!);
+    final anexados = await _lancCtrl.anexarComprovantes(_lancamentoIdAtual!);
     if (!mounted) return;
-    if (criado == null && _lancCtrl.erro.value != null) {
+    if (anexados == 0 && _lancCtrl.erro.value != null) {
       setState(() => _erroLocal = _lancCtrl.erro.value);
       return;
     }
     await _carregarComprovantes();
+    if (anexados > 0 && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            anexados == 1
+                ? '1 comprovante anexado.'
+                : '$anexados comprovantes anexados.',
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _removerComprovante(Comprovante comp) async {
@@ -279,7 +290,8 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
 
     final temErro = erroSaldo != null;
     final corFundo = temErro ? scheme.errorContainer : scheme.primaryContainer;
-    final corTexto = temErro ? scheme.onErrorContainer : scheme.onPrimaryContainer;
+    final corTexto =
+        temErro ? scheme.onErrorContainer : scheme.onPrimaryContainer;
 
     return Container(
       width: double.infinity,
@@ -513,13 +525,14 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
                     TextButton.icon(
                       onPressed: _salvando ? null : _anexarComprovante,
                       icon: const Icon(Icons.attach_file_rounded, size: 18),
-                      label: const Text('Anexar imagem/PDF'),
+                      label: const Text('Anexar imagens/PDF'),
                     ),
                   ],
                 ),
                 if (_comprovantes.isEmpty)
                   Text(
-                    'Nenhum comprovante anexado. Formatos: PNG, JPG, WEBP ou PDF (até 15 MB).',
+                    'Nenhum comprovante anexado. Formatos: PNG, JPG, WEBP ou PDF '
+                    '(até 15 MB cada; é possível selecionar vários arquivos).',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
