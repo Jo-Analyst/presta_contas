@@ -122,17 +122,21 @@ class _HomeShellPageState extends State<HomeShellPage> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Column(
                       children: [
-                        Icon(
-                          Icons.account_balance_rounded,
-                          size: 30,
-                          color: Theme.of(context).colorScheme.primary,
+                        // Icon(
+                        //   Icons.account_balance_rounded,
+                        //   size: 30,
+                        //   color: Theme.of(context).colorScheme.primary,
+                        // ),
+                        Image.asset(
+                          'assets/images/icon_logo.png',
+                          width: 50,
+                          height: 50,
                         ),
-                        const SizedBox(height: 4),
                         Text(
                           'PrestaContas',
                           style: Theme.of(context).textTheme.labelMedium
                               ?.copyWith(
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w600,
                                 color: Theme.of(context).colorScheme.primary,
                               ),
                         ),

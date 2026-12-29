@@ -275,19 +275,26 @@ class ConfiguracoesPage extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(height: 10),
+                      // Center(
+                      //   child: Icon(
+                      //     Icons.account_balance_rounded,
+                      //     size: 44,
+                      //     color: Theme.of(context).colorScheme.primary,
+                      //   ),
+                      // ),
+                      // const SizedBox(height: 8),
+                      // Center(
+                      //   child: Text(
+                      //     'PrestaContas',
+                      //     style: Theme.of(context).textTheme.titleMedium
+                      //         ?.copyWith(fontWeight: FontWeight.w800),
+                      //   ),
+                      // ),
                       Center(
-                        child: Icon(
-                          Icons.account_balance_rounded,
-                          size: 44,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Center(
-                        child: Text(
-                          'PrestaContas',
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                        child: Image.asset(
+                          'assets/images/icon_logo_desc.png',
+                          width: 200,
+                          height: 200,
                         ),
                       ),
                       Center(

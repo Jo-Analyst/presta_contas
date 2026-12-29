@@ -14,7 +14,7 @@ class CadastrosPage extends StatelessWidget {
   const CadastrosPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext cYontext) {
     return DefaultTabController(
       length: 2,
       child: Column(

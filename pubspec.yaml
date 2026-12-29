@@ -23,13 +23,31 @@ dependencies:
   signals_flutter: ^7.1.0
   sqflite: ^2.4.8
   sqflite_common_ffi: ^2.4.8
+  window_manager: ^0.5.2
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+  msix: ^3.18.0
 
 flutter:
   uses-material-design: true
   assets:
-    - .env.example
+    - assets/images/
+    - .env
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  image_path: "assets/images/icon_logo.png"
+  windows:
+    generate: true
+    image_path: "assets/images/icon_logo.png"
+    icon_size: 48 # min:48, max:256, default: 48
+
+msix_config:
+  display_name: PrestaContas
+  publisher_display_name: Joelmir Rogério Carvalho
+  msix_version: 1.0.0.0
+  logo_path: assets/images/icon_logo.png
