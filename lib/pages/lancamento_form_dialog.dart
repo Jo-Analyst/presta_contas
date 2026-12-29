@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../controllers/fontes_controller.dart';
 import '../controllers/lancamentos_controller.dart';
 import '../controllers/setores_controller.dart';
 import '../core/di/service_locator.dart';
+import '../core/utils/brl_currency_input_formatter.dart';
 import '../core/utils/currency_utils_br.dart';
 import '../core/utils/date_utils_br.dart';
 import '../models/comprovante.dart';
@@ -39,6 +41,7 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
   late final TextEditingController _favorecidoCtrl;
   late final TextEditingController _categoriaCtrl;
   late final TextEditingController _observacaoCtrl;
+  late final FocusNode _valorFocus;
 
   List<Comprovante> _comprovantes = [];
   bool _salvando = false;
@@ -69,7 +72,7 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
 
     _valorCtrl = TextEditingController(
       text: l == null
-          ? ''
+          ? '0,00'
           : CurrencyUtilsBr.formatCentavosSemSimbolo(l.valorCentavos),
     );
     _descricaoCtrl = TextEditingController(text: l?.descricao ?? '');
@@ -78,13 +81,25 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
     _categoriaCtrl = TextEditingController(text: l?.categoria ?? '');
     _observacaoCtrl = TextEditingController(text: l?.observacao ?? '');
 
+    _valorFocus = FocusNode()..addListener(_aoFocarValor);
+
     if (_lancamentoIdAtual != null) {
       _carregarComprovantes();
     }
   }
 
+  void _aoFocarValor() {
+    if (!_valorFocus.hasFocus) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_valorFocus.hasFocus) return;
+      final texto = _valorCtrl.text;
+      _valorCtrl.selection = TextSelection.collapsed(offset: texto.length);
+    });
+  }
+
   @override
   void dispose() {
+    _valorFocus.dispose();
     _valorCtrl.dispose();
     _descricaoCtrl.dispose();
     _documentoCtrl.dispose();
@@ -291,9 +306,13 @@ class _LancamentoFormDialogState extends State<LancamentoFormDialog> {
                     Expanded(
                       child: TextFormField(
                         controller: _valorCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        focusNode: _valorFocus,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.end,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          const BrlCurrencyInputFormatter(maxDigits: 14),
+                        ],
                         decoration: const InputDecoration(
                           labelText: 'Valor (R\$) *',
                           hintText: '0,00',

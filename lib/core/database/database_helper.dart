@@ -74,6 +74,7 @@ class DatabaseHelper {
         onCreate: (db, version) async {
           await DatabaseMigrations.createV1Schema(db);
           await DatabaseMigrations.upgradeV1ToV2(db);
+          await DatabaseMigrations.upgradeV2ToV3(db);
           await DatabaseMigrations.seedInitialData(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
@@ -165,6 +166,15 @@ class DatabaseHelper {
         'CREATE INDEX IF NOT EXISTS idx_auditoria_criado_em '
         'ON auditoria_logs (criado_em DESC)',
       );
+    }
+
+    if (oldVersion < 3 && newVersion >= 3) {
+      await txn.execute('''
+        CREATE TABLE IF NOT EXISTS configuracoes (
+          chave TEXT PRIMARY KEY,
+          valor TEXT NOT NULL
+        )
+      ''');
     }
   }
 

@@ -5,6 +5,7 @@ import '../../controllers/fontes_controller.dart';
 import '../../controllers/lancamentos_controller.dart';
 import '../../controllers/relatorio_controller.dart';
 import '../../controllers/setores_controller.dart';
+import '../../controllers/theme_controller.dart';
 import '../../repositories/auditoria_repository.dart';
 import '../../repositories/comprovante_repository.dart';
 import '../../repositories/fonte_repository.dart';
@@ -78,6 +79,9 @@ Future<void> setupServiceLocator({AppConfig? configOverride}) async {
   );
 
   // Controllers (signals_flutter)
+  getIt.registerLazySingleton<ThemeController>(
+    () => ThemeController(getIt<DatabaseHelper>()),
+  );
   getIt.registerLazySingleton<SetoresController>(
     () => SetoresController(getIt<SetorRepository>()),
   );

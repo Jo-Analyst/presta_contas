@@ -10,10 +10,14 @@ class AppTheme {
   static const Color saldoNegativoColor = Color(0xFF9B1C1C);
   static const Color warningColor = Color(0xFFB45309);
 
-  static ThemeData light() {
+  static ThemeData light() => _build(Brightness.light);
+
+  static ThemeData dark() => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
     final scheme = ColorScheme.fromSeed(
       seedColor: seedColor,
-      brightness: Brightness.light,
+      brightness: brightness,
     );
 
     return ThemeData(

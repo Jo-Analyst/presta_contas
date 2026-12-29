@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../controllers/backup_controller.dart';
+import '../controllers/theme_controller.dart';
 import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
 import '../core/utils/date_utils_br.dart';
@@ -51,10 +52,12 @@ class ConfiguracoesPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final config = getIt<AppConfig>();
     final backupCtrl = getIt<BackupController>();
+    final themeCtrl = getIt<ThemeController>();
     final scrollCtrl = ScrollController();
 
     return SignalBuilder(
       builder: (context) {
+        final themeMode = themeCtrl.mode.value;
         final backups = backupCtrl.backups.value;
         final logs = backupCtrl.logsAuditoria.value;
         final carregando = backupCtrl.carregando.value;
@@ -99,6 +102,51 @@ class ConfiguracoesPage extends StatelessWidget {
                   ),
                 ),
               ],
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Aparência',
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Escolha o tema do aplicativo. A preferência é salva '
+                        'neste dispositivo e vale para Android e Windows.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 12),
+                      SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            label: Text('Sistema'),
+                            icon: Icon(Icons.brightness_auto_outlined),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            label: Text('Claro'),
+                            icon: Icon(Icons.light_mode_outlined),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            label: Text('Escuro'),
+                            icon: Icon(Icons.dark_mode_outlined),
+                          ),
+                        ],
+                        selected: {themeMode},
+                        onSelectionChanged: (selecao) =>
+                            themeCtrl.definir(selecao.first),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),

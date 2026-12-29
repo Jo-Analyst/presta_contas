@@ -53,7 +53,7 @@ class BackupService {
   /// Gera nome seguro de backup usando `dd-MM-yyyy_HHmm` (nunca `/`).
   String gerarNomeBackup({DateTime? agora}) {
     final stamp = DateUtilsBr.toFileDateTime(agora ?? DateTime.now());
-    return 'backup_cras_$stamp.db';
+    return 'backup_ps_$stamp.db';
   }
 
   /// Cria backup local consistente com arquivo de verificação `.sha256`.
