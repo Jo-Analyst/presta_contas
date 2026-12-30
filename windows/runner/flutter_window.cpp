@@ -28,6 +28,9 @@ bool FlutterWindow::OnCreate() {
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
+    // Maximiza ainda oculta para a janela já aparecer maximizada,
+    // sem a transição visível de "abre pequena e depois maximiza".
+    ::ShowWindow(GetHandle(), SW_MAXIMIZE);
     this->Show();
   });
 

@@ -150,7 +150,9 @@ bool Win32Window::Create(const std::wstring& title,
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  // SW_SHOW exibe a janela no estado atual (inclui maximizada);
+  // SW_SHOWNORMAL restauraria uma janela maximizada para o tamanho normal.
+  return ShowWindow(window_handle_, SW_SHOW);
 }
 
 // static
