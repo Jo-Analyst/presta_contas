@@ -6,7 +6,9 @@ import '../core/di/service_locator.dart';
 import '../core/theme/app_theme.dart';
 import '../core/utils/currency_utils_br.dart';
 import '../core/utils/date_utils_br.dart';
+import '../models/dashboard_periodo.dart';
 import '../widgets/adaptive_scrollbar.dart';
+import '../widgets/date_field_br.dart';
 import '../widgets/empty_state_widget.dart';
 import '../widgets/resumo_saldo_card.dart';
 
@@ -28,21 +30,28 @@ class DashboardPage extends StatelessWidget {
     return SignalBuilder(
       builder: (context) {
       final carregando = ctrl.carregando.value;
-      final resumo = ctrl.resumoPeriodo.value;
-      final setores = ctrl.resumoSetoresDashboard.value;
-      final inicio = ctrl.filtroInicio.value;
-      final fim = ctrl.filtroFim.value;
+      final resumo = ctrl.dashboardResumo.value;
+      final setores = ctrl.dashboardSetores.value;
+      final periodo = ctrl.dashboardPeriodo.value;
       final erro = ctrl.erro.value;
 
       final agora = DateTime.now();
-      final inicioMes = DateUtilsBr.startOfMonth(agora.year, agora.month);
-      final fimMes = DateUtilsBr.endOfMonth(agora.year, agora.month);
-      final isMesAtual = DateUtilsBr.toIso(inicio) == DateUtilsBr.toIso(inicioMes) &&
-          DateUtilsBr.toIso(fim) == DateUtilsBr.toIso(fimMes);
-      final inicioAno = DateUtilsBr.startOfYear(agora.year);
-      final fimAno = DateUtilsBr.endOfYear(agora.year);
-      final isAnoAtual = DateUtilsBr.toIso(inicio) == DateUtilsBr.toIso(inicioAno) &&
-          DateUtilsBr.toIso(fim) == DateUtilsBr.toIso(fimAno);
+      final anoAtual = agora.year;
+      final anos = List.generate(12, (i) => anoAtual + 1 - i);
+      const meses = [
+        (1, 'Janeiro'),
+        (2, 'Fevereiro'),
+        (3, 'Março'),
+        (4, 'Abril'),
+        (5, 'Maio'),
+        (6, 'Junho'),
+        (7, 'Julho'),
+        (8, 'Agosto'),
+        (9, 'Setembro'),
+        (10, 'Outubro'),
+        (11, 'Novembro'),
+        (12, 'Dezembro'),
+      ];
 
       return AdaptiveScrollbar(
         controller: scrollCtrl,
@@ -52,7 +61,7 @@ class DashboardPage extends StatelessWidget {
           children: [
             Wrap(
               spacing: 12,
-              runSpacing: 8,
+              runSpacing: 10,
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
@@ -66,7 +75,7 @@ class DashboardPage extends StatelessWidget {
                           ),
                     ),
                     Text(
-                      'Período: ${DateUtilsBr.formatIntervaloBr(inicio, fim)}',
+                      'Período: ${periodo.rotuloBr}',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                             color:
                                 Theme.of(context).colorScheme.onSurfaceVariant,
@@ -76,43 +85,139 @@ class DashboardPage extends StatelessWidget {
                 ),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    OutlinedButton.icon(
-                      style: isMesAtual
-                          ? OutlinedButton.styleFrom(
-                              backgroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer,
-                              foregroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
-                              side: BorderSide(
-                                color: Theme.of(context).colorScheme.primary,
+                    SizedBox(
+                      width: 150,
+                      child: DropdownButtonFormField<TipoPeriodoDashboard>(
+                        key: ValueKey('dash_tipo_${periodo.tipo}'),
+                        initialValue: periodo.tipo,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          labelText: 'Período',
+                        ),
+                        items: TipoPeriodoDashboard.values
+                            .map(
+                              (tp) => DropdownMenuItem(
+                                value: tp,
+                                child: Text(
+                                  tp.label,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
                             )
-                          : null,
-                      onPressed: ctrl.aplicarPeriodoMesAtual,
-                      icon: const Icon(Icons.calendar_view_month, size: 18),
-                      label: const Text('Mês atual'),
-                    ),
-                    OutlinedButton.icon(
-                      style: isAnoAtual
-                          ? OutlinedButton.styleFrom(
-                              backgroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .primaryContainer,
-                              foregroundColor: Theme.of(context)
-                                  .colorScheme
-                                  .onPrimaryContainer,
-                              side: BorderSide(
-                                color: Theme.of(context).colorScheme.primary,
+                            .toList(),
+                        onChanged: (v) {
+                          if (v == null) return;
+                          var novo = periodo.copyWith(
+                            tipo: v,
+                            limparIntervalo: v != TipoPeriodoDashboard.intervalo,
+                          );
+                          if (v == TipoPeriodoDashboard.intervalo &&
+                              novo.inicioCustom == null) {
+                            novo = novo.copyWith(
+                              inicioCustom: DateUtilsBr.startOfMonth(
+                                agora.year,
+                                agora.month,
                               ),
-                            )
-                          : null,
-                      onPressed: ctrl.aplicarPeriodoAnoAtual,
-                      icon: const Icon(Icons.calendar_today, size: 18),
-                      label: const Text('Ano atual'),
+                              fimCustom: DateUtilsBr.endOfMonth(
+                                agora.year,
+                                agora.month,
+                              ),
+                            );
+                          }
+                          ctrl.atualizarPeriodoDashboard(novo);
+                        },
+                      ),
                     ),
+                    if (periodo.tipo == TipoPeriodoDashboard.ano ||
+                        periodo.tipo == TipoPeriodoDashboard.mesAno)
+                      SizedBox(
+                        width: 110,
+                        child: DropdownButtonFormField<int>(
+                          key: ValueKey('dash_ano_${periodo.ano}'),
+                          initialValue: anos.contains(periodo.ano)
+                              ? periodo.ano
+                              : anoAtual,
+                          decoration: const InputDecoration(labelText: 'Ano'),
+                          items: anos
+                              .map(
+                                (a) => DropdownMenuItem(
+                                  value: a,
+                                  child: Text('$a'),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v == null) return;
+                            ctrl.atualizarPeriodoDashboard(
+                              periodo.copyWith(ano: v),
+                            );
+                          },
+                        ),
+                      ),
+                    if (periodo.tipo == TipoPeriodoDashboard.mesAno)
+                      SizedBox(
+                        width: 150,
+                        child: DropdownButtonFormField<int>(
+                          key: ValueKey('dash_mes_${periodo.mes}'),
+                          initialValue: periodo.mes ?? agora.month,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Mês'),
+                          items: meses
+                              .map(
+                                (m) => DropdownMenuItem(
+                                  value: m.$1,
+                                  child: Text(
+                                    m.$2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (v) {
+                            if (v == null) return;
+                            ctrl.atualizarPeriodoDashboard(
+                              periodo.copyWith(mes: v),
+                            );
+                          },
+                        ),
+                      ),
+                    if (periodo.tipo == TipoPeriodoDashboard.intervalo) ...[
+                      SizedBox(
+                        width: 165,
+                        child: DateFieldBr(
+                          label: 'Início',
+                          value:
+                              periodo.inicioCustom ??
+                              DateUtilsBr.startOfMonth(agora.year, agora.month),
+                          onChanged: (d) {
+                            final fimAtual =
+                                periodo.fimCustom ?? d;
+                            ctrl.atualizarPeriodoDashboard(
+                              periodo.copyWith(
+                                inicioCustom: d,
+                                fimCustom: fimAtual.isBefore(d) ? d : fimAtual,
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 165,
+                        child: DateFieldBr(
+                          label: 'Fim',
+                          value: periodo.fimCustom ?? agora,
+                          firstDate: periodo.inicioCustom,
+                          onChanged: (d) {
+                            ctrl.atualizarPeriodoDashboard(
+                              periodo.copyWith(fimCustom: d),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                     FilledButton.icon(
                       onPressed: () => onIrParaRelatorios(null),
                       icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),

@@ -78,6 +78,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
       _setoresCtrl.carregar(),
       _fontesCtrl.carregar(),
       _lancamentosCtrl.carregar(),
+      _lancamentosCtrl.carregarDashboard(),
       _backupCtrl.carregar(),
     ]);
     await _relatorioCtrl.atualizarPrevia();

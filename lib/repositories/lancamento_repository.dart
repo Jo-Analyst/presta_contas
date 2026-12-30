@@ -225,21 +225,36 @@ class LancamentoRepository {
   }
 
   /// Calcula resumo financeiro (saldo anterior, entradas, saídas, saldo final).
+  /// Limites `null` significam "sem limite" (ex.: período "Tudo" do Dashboard);
+  /// sem data inicial, o saldo anterior é zero por definição.
   Future<ResumoSaldo> calcularResumoPeriodo({
-    required String dataInicioIso,
-    required String dataFimIso,
+    String? dataInicioIso,
+    String? dataFimIso,
     int? setorId,
     int? fonteId,
   }) async {
-    final saldoAnterior = await calcularSaldoAnterior(
-      dataInicioIso: dataInicioIso,
-      setorId: setorId,
-      fonteId: fonteId,
-    );
+    final saldoAnterior = dataInicioIso == null
+        ? 0
+        : await calcularSaldoAnterior(
+            dataInicioIso: dataInicioIso,
+            setorId: setorId,
+            fonteId: fonteId,
+          );
 
     final db = await _dbHelper.database;
-    final clauses = <String>['data_movimento BETWEEN ? AND ?'];
-    final args = <Object?>[dataInicioIso, dataFimIso];
+    final clauses = <String>[];
+    final args = <Object?>[];
+
+    if (dataInicioIso != null && dataFimIso != null) {
+      clauses.add('data_movimento BETWEEN ? AND ?');
+      args.addAll([dataInicioIso, dataFimIso]);
+    } else if (dataInicioIso != null) {
+      clauses.add('data_movimento >= ?');
+      args.add(dataInicioIso);
+    } else if (dataFimIso != null) {
+      clauses.add('data_movimento <= ?');
+      args.add(dataFimIso);
+    }
 
     if (setorId != null) {
       clauses.add('setor_id = ?');
@@ -255,7 +270,7 @@ class LancamentoRepository {
         COALESCE(SUM(CASE WHEN tipo = 'entrada' THEN valor_centavos ELSE 0 END), 0) AS entradas,
         COALESCE(SUM(CASE WHEN tipo = 'saida' THEN valor_centavos ELSE 0 END), 0) AS saidas
       FROM lancamentos
-      WHERE ${clauses.join(' AND ')}
+      ${clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}'}
     ''', args);
 
     return ResumoSaldo(
@@ -354,9 +369,10 @@ class LancamentoRepository {
   }
 
   /// Retorna resumo consolidado por setor (para Dashboard).
+  /// Limites `null` significam "sem limite" (período "Tudo").
   Future<List<GrupoSetorRelatorio>> resumoPorSetor({
-    required String dataInicioIso,
-    required String dataFimIso,
+    String? dataInicioIso,
+    String? dataFimIso,
     int? fonteId,
   }) async {
     final setores = await _setorRepository.listar(apenasAtivos: true);

@@ -2,6 +2,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 
 import '../core/utils/date_utils_br.dart';
 import '../models/comprovante.dart';
+import '../models/dashboard_periodo.dart';
 import '../models/lancamento.dart';
 import '../models/relatorio_dados.dart';
 import '../models/tipo_movimento.dart';
@@ -22,7 +23,14 @@ class LancamentosController {
 
   final lancamentos = signal<List<Lancamento>>([]);
   final resumoPeriodo = signal<ResumoSaldo>(ResumoSaldo.zero);
-  final resumoSetoresDashboard = signal<List<GrupoSetorRelatorio>>([]);
+
+  // Dashboard: período próprio (Ano/Mês-Ano/Intervalo/Tudo), independente
+  // dos filtros da tela de Lançamentos.
+  final dashboardPeriodo = signal<DashboardPeriodo>(
+    DashboardPeriodo.anoAtual(),
+  );
+  final dashboardResumo = signal<ResumoSaldo>(ResumoSaldo.zero);
+  final dashboardSetores = signal<List<GrupoSetorRelatorio>>([]);
 
   final filtroSetorId = signal<int?>(null);
   final filtroFonteId = signal<int?>(null);
@@ -61,15 +69,8 @@ class LancamentosController {
         fonteId: filtroFonteId.value,
       );
 
-      final gruposDash = await _repository.resumoPorSetor(
-        dataInicioIso: inicioIso,
-        dataFimIso: fimIso,
-        fonteId: filtroFonteId.value,
-      );
-
       lancamentos.value = lista;
       resumoPeriodo.value = resumo;
-      resumoSetoresDashboard.value = gruposDash;
     } catch (e) {
       erro.value = e.toString();
     } finally {
@@ -77,17 +78,44 @@ class LancamentosController {
     }
   }
 
+  /// Carrega resumo geral e subtotais por setor do Dashboard conforme
+  /// [dashboardPeriodo] (Ano, Mês/Ano, Intervalo ou Tudo).
+  Future<void> carregarDashboard() async {
+    carregando.value = true;
+    erro.value = null;
+    try {
+      final periodo = dashboardPeriodo.value;
+      final inicioIso = periodo.dataInicioIso;
+      final fimIso = periodo.dataFimIso;
+
+      final resumo = await _repository.calcularResumoPeriodo(
+        dataInicioIso: inicioIso,
+        dataFimIso: fimIso,
+      );
+      final grupos = await _repository.resumoPorSetor(
+        dataInicioIso: inicioIso,
+        dataFimIso: fimIso,
+      );
+
+      dashboardResumo.value = resumo;
+      dashboardSetores.value = grupos;
+    } catch (e) {
+      erro.value = e.toString();
+    } finally {
+      carregando.value = false;
+    }
+  }
+
+  /// Atualiza o período do Dashboard e recalcula os dados.
+  Future<void> atualizarPeriodoDashboard(DashboardPeriodo periodo) async {
+    dashboardPeriodo.value = periodo;
+    await carregarDashboard();
+  }
+
   Future<void> aplicarPeriodoMesAtual() async {
     final now = DateTime.now();
     filtroInicio.value = DateUtilsBr.startOfMonth(now.year, now.month);
     filtroFim.value = DateUtilsBr.endOfMonth(now.year, now.month);
-    await carregar();
-  }
-
-  Future<void> aplicarPeriodoAnoAtual() async {
-    final year = DateTime.now().year;
-    filtroInicio.value = DateUtilsBr.startOfYear(year);
-    filtroFim.value = DateUtilsBr.endOfYear(year);
     await carregar();
   }
 
