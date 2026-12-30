@@ -1,0 +1,126 @@
+=====================================================================
+PRESTACONTAS - GUIA DE USO (PONTA A PONTA)
+=====================================================================
+Aplicativo de prestação de contas por setor para a Promoção Social.
+Plataformas: Android e Windows Desktop.
+
+---------------------------------------------------------------------
+1. PRIMEIRA EXECUÇÃO
+---------------------------------------------------------------------
+- Ao abrir o app pela primeira vez, o banco SQLite é criado
+  automaticamente com setores e fontes de recurso iniciais
+  (seed). Nenhuma instalação extra é necessária.
+- O banco fica salvo localmente no dispositivo:
+  * Windows: pasta de dados do aplicativo (Application Support)
+  * Android: banco interno do app
+
+---------------------------------------------------------------------
+2. CONFIGURAÇÕES INICIAIS (OBRIGATÓRIO)
+---------------------------------------------------------------------
+Antes de gerar qualquer relatório PDF, cadastre os dados
+institucionais:
+
+1. Abra a aba "Sistema" (ícone de engrenagem).
+2. No cartão "Configuração Institucional", preencha:
+   - Órgão
+   - Unidade
+   - Município/UF (ex.: Felício dos Santos-MG)
+   - CNPJ (máscara automática 00.000.000/0000-00, 14 dígitos)
+3. Toque em "Salvar dados institucionais".
+
+Esses dados aparecem no cabeçalho de todos os relatórios PDF.
+O app bloqueia a geração do PDF enquanto estiverem incompletos.
+
+Também em "Sistema" você pode:
+- Mudar o tema (Claro / Escuro / Sistema) na seção "Aparência".
+- Criar backup local ou exportar o banco (.db).
+- Restaurar um backup anterior (local ou arquivo .db).
+- Consultar a trilha de auditoria recente.
+
+---------------------------------------------------------------------
+3. CADASTROS (setores e fontes de recurso)
+---------------------------------------------------------------------
+Aba "Cadastros":
+- Setores: PAIF, SCFV, CadÚnico, Benefícios Eventuais etc. já vêm
+  criados; você pode adicionar, editar, inativar ou excluir
+  (setores com lançamentos não podem ser excluídos — inative-os).
+- Fontes de recurso: FNAS-PBF, FEAS, FMAS-MUN, IGD-PBF etc.
+  Cada fonte tem saldo próprio por setor.
+
+Regra importante: a validação de saldo de uma saída é feita por
+par (setor + fonte). Uma saída só é permitida se houver saldo
+disponível naquela combinação, e a data da saída não pode ser
+anterior à última entrada do par.
+
+---------------------------------------------------------------------
+4. LANÇAMENTOS (movimentações financeiras)
+---------------------------------------------------------------------
+Aba "Lançamentos":
+1. Toque em "Novo lançamento" (botão flutuante).
+2. Preencha: setor, fonte de recurso, data (dd/MM/yyyy), tipo
+   (Entrada ou Saída), valor (digite só os números; a máscara
+   pt-BR monta o valor), descrição e campos opcionais
+   (documento, favorecido, categoria, observação).
+3. Anexe comprovantes (foto ou PDF) logo após salvar — é possível
+   anexar vários arquivos por lançamento.
+
+Na lista você pode filtrar por setor, fonte, tipo, intervalo de
+datas e texto livre (descrição, favorecido, documento, categoria,
+nome/sigla do setor ou código/nome da fonte). Toque em um
+lançamento para editar ou excluir (excluir remove também os
+comprovantes vinculados).
+
+---------------------------------------------------------------------
+5. DASHBOARD (PAINEL)
+---------------------------------------------------------------------
+Aba "Painel":
+- Mostra o resumo financeiro (saldo anterior, entradas, saídas e
+  saldo final) e um card por setor.
+- Seletor de período no topo: Ano, Mês/Ano, Intervalo ou Tudo.
+  O padrão é o Ano atual. Ao trocar, tudo recalcula na hora.
+- "PDF do setor" em cada card leva direto aos relatórios filtrados
+  por aquele setor.
+
+---------------------------------------------------------------------
+6. RELATÓRIOS PDF (PRESTAÇÃO DE CONTAS)
+---------------------------------------------------------------------
+Aba "Relatórios":
+1. Escolha o escopo: "Consolidado Geral" ou um setor específico.
+2. Escolha a fonte de recurso (ou "Todas as fontes").
+3. Escolha o tipo de período: Ano, Mês/Ano ou Intervalo livre.
+4. Opcionalmente ative "Anexar comprovantes" para incluir imagens
+   e páginas de PDFs como anexos com hash SHA-256.
+5. "Atualizar prévia" mostra os totais; "Gerar Relatório PDF"
+   habilita as ações:
+   - Imprimir: abre o diálogo de impressão do sistema.
+   - Compartilhar: envia por WhatsApp, Bluetooth, e-mail ou nuvem;
+     se cancelar, oferece salvar em qualquer pasta (inclusive
+     unidades de rede no Windows).
+
+O relatório vazio é bloqueado: é preciso haver lançamentos no
+período/filtros selecionados.
+
+---------------------------------------------------------------------
+7. BACKUP E RESTAURAÇÃO
+---------------------------------------------------------------------
+Em "Sistema" > "Backup e Restauração":
+- "Criar backup local": gera snapshot consistente do banco
+  (VACUUM INTO + SHA-256) na pasta de backups do dispositivo.
+- "Exportar (.db)": salva uma cópia do banco em qualquer pasta.
+- "Restaurar arquivo (.db)" ou "Restaurar" em um backup local:
+  substitui o banco atual após validação de integridade; uma cópia
+  de segurança temporária é criada automaticamente.
+
+Dica: faça backup antes de exclusões em massa ou migração de
+computador. Para trocar de máquina, exporte o .db no aparelho
+antigo e restaure no novo.
+
+---------------------------------------------------------------------
+8. DICAS GERAIS
+---------------------------------------------------------------------
+- Datas na tela e no PDF: dd/MM/yyyy. No banco: ISO yyyy-MM-dd.
+- Valores são guardados em centavos (sem erro de arredondamento).
+- O tema escolhido vale para Android e Windows.
+- Toda alteração relevante (cadastros, lançamentos, dados
+  institucionais) fica registrada na trilha de auditoria.
+=====================================================================
