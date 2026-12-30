@@ -4,6 +4,7 @@ import 'package:window_manager/window_manager.dart';
 import 'dart:io';
 
 import 'app.dart';
+import 'controllers/instituicao_controller.dart';
 import 'controllers/theme_controller.dart';
 import 'core/di/service_locator.dart';
 
@@ -29,5 +30,6 @@ Future<void> main() async {
   await initializeDateFormatting('pt_BR');
   await setupServiceLocator();
   await getIt<ThemeController>().carregar();
+  await getIt<InstituicaoController>().carregar();
   runApp(const PrestaContasApp());
 }

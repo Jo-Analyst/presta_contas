@@ -5,11 +5,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import '../core/config/app_config.dart';
+import '../controllers/instituicao_controller.dart';
 import '../core/errors/app_exception.dart';
 import '../core/utils/currency_utils_br.dart';
 import '../core/utils/date_utils_br.dart';
 import '../models/comprovante.dart';
+import '../models/instituicao_config.dart';
 import '../models/lancamento.dart';
 import '../models/relatorio_dados.dart';
 import '../models/tipo_movimento.dart';
@@ -24,9 +25,13 @@ import '../models/tipo_movimento.dart';
 /// - Suporta anexo opcional de comprovantes (imagens e páginas de PDF rasterizadas).
 /// - Usa fontes Helvetica embutidas para funcionar 100% offline no Android e Windows.
 class RelatorioPdfService {
-  RelatorioPdfService(this._config);
+  RelatorioPdfService(this._instituicaoController);
 
-  final AppConfig _config;
+  final InstituicaoController _instituicaoController;
+
+  /// Dados institucionais vigentes (cadastrados em Configurações > Institucional).
+  InstituicaoConfig? get _instituicao =>
+      _instituicaoController.config.value;
 
   static const PdfColor _corPrimaria = PdfColor.fromInt(0xFF0F4C5C);
   static const PdfColor _corSecundaria = PdfColor.fromInt(0xFFEDF4F6);
@@ -63,7 +68,7 @@ class RelatorioPdfService {
     final doc = pw.Document(
       title:
           'Prestação de Contas - Promoção Social - ${dados.filtro.rotuloPeriodoBr}',
-      author: _config.orgaoNome,
+      author: _instituicao?.orgao ?? 'PrestaContas',
       subject: dados.filtro.isConsolidado
           ? 'Relatório Consolidado por Setor'
           : 'Relatório Setorial - ${dados.setorSelecionado?.rotuloExibicao ?? ""}',
@@ -128,7 +133,8 @@ class RelatorioPdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(
-                  _config.orgaoNome.toUpperCase(),
+                  (_instituicao?.orgao ?? 'ÓRGÃO NÃO INFORMADO')
+                      .toUpperCase(),
                   style: pw.TextStyle(
                     fontSize: 8.5,
                     color: _corTextoMuted,
@@ -137,7 +143,7 @@ class RelatorioPdfService {
                 ),
                 pw.SizedBox(height: 2),
                 pw.Text(
-                  _config.unidadeNome,
+                  _instituicao?.unidade ?? 'Unidade não informada',
                   style: pw.TextStyle(
                     fontSize: 12,
                     color: _corPrimaria,
@@ -159,11 +165,11 @@ class RelatorioPdfService {
             crossAxisAlignment: pw.CrossAxisAlignment.end,
             children: [
               pw.Text(
-                _config.municipioUf,
+                _instituicao?.municipioUf ?? 'Município/UF não informado',
                 style: const pw.TextStyle(fontSize: 8, color: _corTextoMuted),
               ),
               pw.Text(
-                'CNPJ: ${_config.cnpjOrgao}',
+                'CNPJ: ${_instituicao?.cnpj ?? "-"}',
                 style: const pw.TextStyle(fontSize: 8, color: _corTextoMuted),
               ),
               pw.SizedBox(height: 2),
@@ -609,7 +615,7 @@ class RelatorioPdfService {
 
   pw.Widget _buildAssinaturas(RelatorioDados dados) {
     final localData =
-        '${_config.municipioUf}, ${DateUtilsBr.toBr(dados.geradoEm)}.';
+        '${_instituicao?.municipioUf ?? ""}, ${DateUtilsBr.toBr(dados.geradoEm)}.';
 
     final blocos = <pw.Widget>[];
     if (!dados.filtro.isConsolidado && dados.setorSelecionado != null) {
@@ -624,19 +630,6 @@ class RelatorioPdfService {
         _linhaAssinatura(nome: setor.responsavelNome, cargo: subtitulo),
       );
     }
-
-    // blocos.add(
-    //   _linhaAssinatura(
-    //     nome: _config.coordenadorPadrao.isEmpty
-    //         ? 'Coordenação Promoção Social'
-    //         : _config.coordenadorPadrao,
-    //     cargo: [
-    //       _config.coordenadorCargo,
-    //       if (_config.coordenadorMatricula.isNotEmpty)
-    //         'Matrícula: ${_config.coordenadorMatricula}',
-    //     ].join(' - '),
-    //   ),
-    // );
 
     if (dados.filtro.isConsolidado) {
       blocos.add(_linhaAssinatura(nome: 'Gestor(Coordenador)', cargo: ''));

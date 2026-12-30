@@ -47,7 +47,9 @@ Plataformas: **Android** e **Windows**.
 ### Configurações
 - **Aparência**: tema Claro, Escuro ou Sistema (`SegmentedButton`),
   persistido no SQLite.
-- Configuração institucional (nome do órgão/unidade).
+- Configuração institucional editável (órgão, unidade, município/UF e CNPJ
+  com máscara), persistida na tabela `instituicao_config` do SQLite e usada
+  no cabeçalho dos relatórios PDF.
 - Backup e restauração do banco de dados.
 - Trilha de auditoria (registro de alterações em setores, fontes e
   lançamentos).

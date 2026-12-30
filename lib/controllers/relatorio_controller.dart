@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:signals_flutter/signals_flutter.dart';
 
+import 'instituicao_controller.dart';
 import '../core/errors/app_exception.dart';
 import '../core/utils/date_utils_br.dart';
 import '../models/relatorio_dados.dart';
@@ -14,10 +15,12 @@ class RelatorioController {
   RelatorioController(
     this._lancamentoRepository,
     this._pdfService,
+    this._instituicaoController,
   );
 
   final LancamentoRepository _lancamentoRepository;
   final RelatorioPdfService _pdfService;
+  final InstituicaoController _instituicaoController;
 
   final filtro = signal<RelatorioFiltro>(
     RelatorioFiltro(
@@ -81,6 +84,14 @@ class RelatorioController {
           'Não há movimentações financeiras para o setor, fonte e período selecionados. '
           'Não é permitido gerar relatório vazio.',
         );
+      }
+
+      final instituicao = _instituicaoController.config.value;
+      if (instituicao == null || !instituicao.completa) {
+        erro.value =
+            'Dados institucionais incompletos: cadastre órgão, unidade, '
+            'município/UF e CNPJ em Configurações antes de gerar o relatório.';
+        return false;
       }
 
       final bytes = await _pdfService.gerarPdf(dados);

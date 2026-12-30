@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:signals_flutter/signals_flutter.dart';
 
 import '../controllers/backup_controller.dart';
+import '../controllers/instituicao_controller.dart';
 import '../controllers/theme_controller.dart';
-import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
+import '../core/utils/cnpj_input_formatter.dart';
 import '../core/utils/date_utils_br.dart';
 import '../core/utils/platform_utils.dart';
+import '../models/instituicao_config.dart';
 import '../services/backup_service.dart';
 import '../widgets/adaptive_scrollbar.dart';
 
@@ -50,7 +52,6 @@ class ConfiguracoesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final config = getIt<AppConfig>();
     final backupCtrl = getIt<BackupController>();
     final themeCtrl = getIt<ThemeController>();
     final scrollCtrl = ScrollController();
@@ -230,38 +231,7 @@ class ConfiguracoesPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Configuração Institucional',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      const SizedBox(height: 8),
-                      _infoLinha('Órgão', config.orgaoNome),
-                      _infoLinha('Unidade', config.unidadeNome),
-                      _infoLinha('Município/UF', config.municipioUf),
-                      _infoLinha('CNPJ', config.cnpjOrgao),
-                      _infoLinha(
-                        'Dispositivo',
-                        PlatformUtils.isWindowsDesktop
-                            ? 'Windows Desktop'
-                            : 'Android',
-                      ),
-                      // _infoLinha(
-                      //   'Arquivo .env',
-                      //   config.envLoaded
-                      //       ? 'Carregado externamente'
-                      //       : 'Usando .env.example / padrões seguros',
-                      // ),
-                    ],
-                  ),
-                ),
-              ),
+              const _DadosInstitucionaisCard(),
               const SizedBox(height: 14),
               Card(
                 child: Padding(
@@ -305,6 +275,12 @@ class ConfiguracoesPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 10),
                       _infoLinha('Versão', '0.1.0'),
+                      _infoLinha(
+                        'Dispositivo',
+                        PlatformUtils.isWindowsDesktop
+                            ? 'Windows Desktop'
+                            : 'Android',
+                      ),
                       _infoLinha(
                         'Descrição',
                         'Aplicativo de prestação de contas por setor para a '
@@ -379,6 +355,199 @@ class ConfiguracoesPage extends StatelessWidget {
           Expanded(child: Text(value)),
         ],
       ),
+    );
+  }
+}
+
+/// Formulário de cadastro/edição dos dados institucionais persistidos
+/// na tabela `instituicao_config` do SQLite.
+class _DadosInstitucionaisCard extends StatefulWidget {
+  const _DadosInstitucionaisCard();
+
+  @override
+  State<_DadosInstitucionaisCard> createState() =>
+      _DadosInstitucionaisCardState();
+}
+
+class _DadosInstitucionaisCardState extends State<_DadosInstitucionaisCard> {
+  final _formKey = GlobalKey<FormState>();
+  late final InstituicaoController _ctrl;
+
+  late final TextEditingController _orgaoCtrl;
+  late final TextEditingController _unidadeCtrl;
+  late final TextEditingController _municipioCtrl;
+  late final TextEditingController _cnpjCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = getIt<InstituicaoController>();
+    final atual = _ctrl.config.value;
+    _orgaoCtrl = TextEditingController(text: atual?.orgao ?? '');
+    _unidadeCtrl = TextEditingController(text: atual?.unidade ?? '');
+    _municipioCtrl = TextEditingController(text: atual?.municipioUf ?? '');
+    _cnpjCtrl = TextEditingController(text: atual?.cnpj ?? '');
+  }
+
+  @override
+  void dispose() {
+    _orgaoCtrl.dispose();
+    _unidadeCtrl.dispose();
+    _municipioCtrl.dispose();
+    _cnpjCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvar() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+    await _ctrl.salvar(
+      InstituicaoConfig(
+        orgao: _orgaoCtrl.text,
+        unidade: _unidadeCtrl.text,
+        municipioUf: _municipioCtrl.text,
+        cnpj: _cnpjCtrl.text,
+      ),
+    );
+  }
+
+  String? _obrigatorio(String? value) {
+    if (value == null || value.trim().isEmpty) {
+      return 'Campo obrigatório.';
+    }
+    return null;
+  }
+
+  String? _validarCnpj(String? value) {
+    final digitos = (value ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digitos.length != 14) {
+      return 'Informe um CNPJ válido com 14 dígitos (00.000.000/0000-00).';
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final carregando = _ctrl.carregando.value;
+        final erro = _ctrl.erro.value;
+        final sucesso = _ctrl.mensagemSucesso.value;
+
+        return Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Form(
+              key: _formKey,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Configuração Institucional',
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Dados exibidos no cabeçalho dos relatórios em PDF. '
+                    'São obrigatórios para gerar a prestação de contas.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 12),
+                  if (erro != null) ...[
+                    _mensagemBox(
+                      context,
+                      erro,
+                      Theme.of(context).colorScheme.errorContainer,
+                      Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  if (sucesso != null) ...[
+                    _mensagemBox(
+                      context,
+                      sucesso,
+                      Theme.of(context).colorScheme.primaryContainer,
+                      Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                  TextFormField(
+                    controller: _orgaoCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Órgão',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _obrigatorio,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _unidadeCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Unidade',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _obrigatorio,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _municipioCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Município/UF',
+                      hintText: 'Ex.: Felício dos Santos-MG',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _obrigatorio,
+                  ),
+                  const SizedBox(height: 10),
+                  TextFormField(
+                    controller: _cnpjCtrl,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const [CnpjInputFormatter()],
+                    decoration: const InputDecoration(
+                      labelText: 'CNPJ',
+                      hintText: '00.000.000/0000-00',
+                      border: OutlineInputBorder(),
+                    ),
+                    validator: _validarCnpj,
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: carregando ? null : _salvar,
+                      icon: carregando
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.save_outlined, size: 18),
+                      label: const Text('Salvar dados institucionais'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _mensagemBox(
+    BuildContext context,
+    String texto,
+    Color fundo,
+    Color textoCor,
+  ) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: fundo,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(texto, style: TextStyle(color: textoCor)),
     );
   }
 }

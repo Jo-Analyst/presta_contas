@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path/path.dart' as p;
+import 'package:presta_contas/controllers/instituicao_controller.dart';
 import 'package:presta_contas/core/config/app_config.dart';
 import 'package:presta_contas/core/database/database_helper.dart';
 import 'package:presta_contas/core/database/database_migrations.dart';
 import 'package:presta_contas/core/errors/app_exception.dart';
+import 'package:presta_contas/models/instituicao_config.dart';
 import 'package:presta_contas/models/lancamento.dart';
 import 'package:presta_contas/models/relatorio_filtro.dart';
 import 'package:presta_contas/models/tipo_movimento.dart';
@@ -14,6 +16,7 @@ import 'package:presta_contas/models/tipo_periodo.dart';
 import 'package:presta_contas/repositories/auditoria_repository.dart';
 import 'package:presta_contas/repositories/comprovante_repository.dart';
 import 'package:presta_contas/repositories/fonte_repository.dart';
+import 'package:presta_contas/repositories/instituicao_repository.dart';
 import 'package:presta_contas/repositories/lancamento_repository.dart';
 import 'package:presta_contas/repositories/setor_repository.dart';
 import 'package:presta_contas/services/relatorio_pdf_service.dart';
@@ -98,7 +101,16 @@ void main() {
       compRepo,
       auditoriaRepo,
     );
-    pdfService = RelatorioPdfService(config);
+    final instituicaoCtrl = InstituicaoController(
+      InstituicaoRepository(dbHelper, auditoriaRepo),
+    );
+    instituicaoCtrl.config.value = const InstituicaoConfig(
+      orgao: 'Prefeitura Municipal Felício dos Santos',
+      unidade: 'Secretaria Municipal de Promoção Social',
+      municipioUf: 'Felício dos Santos-MG',
+      cnpj: '17.754.201/0001-87',
+    );
+    pdfService = RelatorioPdfService(instituicaoCtrl);
   });
 
   tearDown(() async {

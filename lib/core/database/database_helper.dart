@@ -75,6 +75,7 @@ class DatabaseHelper {
           await DatabaseMigrations.createV1Schema(db);
           await DatabaseMigrations.upgradeV1ToV2(db);
           await DatabaseMigrations.upgradeV2ToV3(db);
+          await DatabaseMigrations.upgradeV3ToV4(db);
           await DatabaseMigrations.seedInitialData(db);
         },
         onUpgrade: (db, oldVersion, newVersion) async {
@@ -175,6 +176,10 @@ class DatabaseHelper {
           valor TEXT NOT NULL
         )
       ''');
+    }
+
+    if (oldVersion < 4 && newVersion >= 4) {
+      await txn.execute(DatabaseMigrations.createInstituicaoConfigTable);
     }
   }
 

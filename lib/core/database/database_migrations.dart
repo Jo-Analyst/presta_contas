@@ -4,7 +4,7 @@ import 'package:sqflite/sqflite.dart';
 class DatabaseMigrations {
   DatabaseMigrations._();
 
-  static const int currentVersion = 3;
+  static const int currentVersion = 4;
 
   /// Cria o schema inicial v1 (setores, fontes, lancamentos).
   static Future<void> createV1Schema(Database db) async {
@@ -135,6 +135,24 @@ class DatabaseMigrations {
     ''');
   }
 
+  /// Migração não destrutiva v3 -> v4:
+  /// - Cria tabela `instituicao_config` (linha única `id = 1`) com os dados
+  ///   institucionais antes lidos do `.env` (órgão, unidade, município/UF, CNPJ).
+  static const String createInstituicaoConfigTable = '''
+    CREATE TABLE IF NOT EXISTS instituicao_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      orgao TEXT NOT NULL DEFAULT '',
+      unidade TEXT NOT NULL DEFAULT '',
+      municipio_uf TEXT NOT NULL DEFAULT '',
+      cnpj TEXT NOT NULL DEFAULT '',
+      atualizado_em TEXT NOT NULL
+    )
+  ''';
+
+  static Future<void> upgradeV3ToV4(Database db) async {
+    await db.execute(createInstituicaoConfigTable);
+  }
+
   /// Executa todas as migrações pendentes sem perda de dados.
   static Future<void> runMigrations(
     Database db,
@@ -146,6 +164,9 @@ class DatabaseMigrations {
     }
     if (oldVersion < 3 && newVersion >= 3) {
       await upgradeV2ToV3(db);
+    }
+    if (oldVersion < 4 && newVersion >= 4) {
+      await upgradeV3ToV4(db);
     }
   }
 

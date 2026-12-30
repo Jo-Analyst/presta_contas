@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:signals_flutter/signals_flutter.dart';
 
 import '../controllers/backup_controller.dart';
 import '../controllers/fontes_controller.dart';
+import '../controllers/instituicao_controller.dart';
 import '../controllers/lancamentos_controller.dart';
 import '../controllers/relatorio_controller.dart';
 import '../controllers/setores_controller.dart';
-import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
 import '../core/utils/platform_utils.dart';
 import 'cadastros_page.dart';
@@ -24,7 +25,7 @@ class HomeShellPage extends StatefulWidget {
 class _HomeShellPageState extends State<HomeShellPage> {
   int _selectedIndex = 0;
 
-  late final AppConfig _config;
+  late final InstituicaoController _instituicaoCtrl;
   late final SetoresController _setoresCtrl;
   late final FontesController _fontesCtrl;
   late final LancamentosController _lancamentosCtrl;
@@ -62,7 +63,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
   @override
   void initState() {
     super.initState();
-    _config = getIt<AppConfig>();
+    _instituicaoCtrl = getIt<InstituicaoController>();
     _setoresCtrl = getIt<SetoresController>();
     _fontesCtrl = getIt<FontesController>();
     _lancamentosCtrl = getIt<LancamentosController>();
@@ -73,6 +74,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
 
   Future<void> _carregarInicial() async {
     await Future.wait([
+      _instituicaoCtrl.carregar(),
       _setoresCtrl.carregar(),
       _fontesCtrl.carregar(),
       _lancamentosCtrl.carregar(),
@@ -159,7 +161,6 @@ class _HomeShellPageState extends State<HomeShellPage> {
                     children: [
                       _DesktopTopBar(
                         titulo: _destinos[_selectedIndex].label,
-                        unidade: _config.unidadeNome,
                         onRefresh: _recarregarTudo,
                       ),
                       const Divider(height: 1),
@@ -178,8 +179,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(_destinos[_selectedIndex].label),
-                Text(
-                  _config.unidadeNome,
+                _UnidadeLabel(
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
@@ -227,15 +227,36 @@ class _DestinoNav {
   final IconData selectedIcon;
 }
 
+/// Exibe a unidade institucional cadastrada no SQLite de forma reativa.
+class _UnidadeLabel extends StatelessWidget {
+  const _UnidadeLabel({this.style, this.ellipsis = false});
+
+  final TextStyle? style;
+  final bool ellipsis;
+
+  @override
+  Widget build(BuildContext context) {
+    return SignalBuilder(
+      builder: (context) {
+        final unidade =
+            getIt<InstituicaoController>().config.value?.unidade ?? '';
+        return Text(
+          unidade.isEmpty ? 'PrestaContas' : unidade,
+          overflow: ellipsis ? TextOverflow.ellipsis : null,
+          style: style,
+        );
+      },
+    );
+  }
+}
+
 class _DesktopTopBar extends StatelessWidget {
   const _DesktopTopBar({
     required this.titulo,
-    required this.unidade,
     required this.onRefresh,
   });
 
   final String titulo;
-  final String unidade;
   final VoidCallback onRefresh;
 
   @override
@@ -256,9 +277,8 @@ class _DesktopTopBar extends StatelessWidget {
           Container(width: 1, height: 22, color: scheme.outlineVariant),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              unidade,
-              overflow: TextOverflow.ellipsis,
+            child: _UnidadeLabel(
+              ellipsis: true,
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: scheme.onSurfaceVariant),
             ),
