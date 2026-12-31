@@ -5,7 +5,7 @@ import 'package:signals_flutter/signals_flutter.dart';
 import 'controllers/theme_controller.dart';
 import 'core/di/service_locator.dart';
 import 'core/theme/app_theme.dart';
-import 'pages/home_shell_page.dart';
+import 'pages/splash_page.dart';
 
 class PrestaContasApp extends StatelessWidget {
   const PrestaContasApp({super.key});
@@ -28,7 +28,7 @@ class PrestaContasApp extends StatelessWidget {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        home: const HomeShellPage(),
+        home: const SplashPage(),
       ),
     );
   }
